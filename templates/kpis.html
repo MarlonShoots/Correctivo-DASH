@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Indicadores de confiabilidad del mantenimiento correctivo para División B HVA">
+    <title>KPIs del Área | Correctivo HF</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='sap-diario-20261203') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script defer src="{{ url_for('static', filename='kpis.js', v='sap-diario-20261203') }}"></script>
+</head>
+<body>
+    <!-- Encabezado global y navegación hacia el dashboard principal. -->
+    <header class="oee-header">
+        <div class="header-inner">
+            <div class="oee-brand">
+                <img src="http://10.107.194.110:8004/assets/logo_goodyear.png" alt="Goodyear">
+                <div><h1>KPIs del Área</h1><p>División B · Confiabilidad Correctivo</p></div>
+            </div>
+            <nav class="oee-nav" aria-label="Secciones">
+                <a href="/" ><i data-lucide="layout-dashboard"></i> Dashboard</a>
+                <a href="/pm"><i data-lucide="clipboard-check"></i> PM</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="section-heading" aria-labelledby="sapBreakdownHeading">
+            <div><p class="section-index">SAP · BREAKDOWN</p><h2 id="sapBreakdownHeading">Breakdown SAP</h2></div>
+            <div class="sap-offenders-filters" aria-label="Período de Breakdown SAP">
+                <label class="date-field">Desde<input type="text" id="breakdownStart" aria-label="Fecha inicial de Breakdown SAP"></label>
+                <label class="date-field">Hasta<input type="text" id="breakdownEnd" aria-label="Fecha final de Breakdown SAP"></label>
+            </div>
+        </section>
+        <section class="breakdown-grid" aria-label="Breakdown SAP por período">
+            <article class="breakdown-panel objective-panel">
+                <div class="breakdown-comparison">
+                    <section aria-label="Acumulado Breakdown APS">
+                        <header><div><p class="section-index">APS · ÁREA BUILD</p><h2 id="apsBreakdownPeriod">Acumulado del período</h2></div></header>
+                        <div class="sap-breakdown-summary aps-breakdown-summary">
+                            <div class="sap-breakdown-value"><span>Breakdown APS</span><strong id="apsBreakdownPercent">N/D</strong><span>Minutos totales: <b id="apsBreakdownMinutes">Sin datos</b></span></div>
+                            <div class="sap-breakdown-explanation"><p id="apsBreakdownStatus" aria-live="polite">Cargando datos APS...</p><p>Día operativo APS: 23:00 a 23:00. Su base y redondeo pueden diferir de SAP.</p></div>
+                        </div>
+                    </section>
+                    <section aria-label="Acumulado Breakdown SAP">
+                        <header><div><p class="section-index">SAP · ÁREA BUILD</p><h2 id="sapBreakdownPeriod">Acumulado del período</h2></div></header>
+                        <div class="sap-breakdown-summary">
+                            <div class="sap-breakdown-value"><span>Breakdown SAP</span><strong id="sapBreakdownPercent">N/D</strong><span>Minutos totales: <b id="sapBreakdownMinutes">Sin datos</b></span></div>
+                            <div class="sap-breakdown-explanation">
+                                <p id="sapBreakdownBasis">Cargando datos SAP...</p>
+                                <p id="sapBreakdownCoverage" aria-live="polite"></p>
+                                <button type="button" class="sap-excluded-link" id="sapBreakdownExcludedButton" aria-haspopup="dialog" hidden></button>
+                            </div>
+                        </div>
+                    </section>
+                    </div>
+            </article>
+            <article class="breakdown-panel objective-panel" aria-labelledby="sapDailyHeading">
+                <header class="sap-machines-header">
+                    <div><p class="section-index">SAP · ÁREA BUILD</p><h2 id="sapDailyHeading">Breakdown diario SAP</h2></div>
+                    <div class="sap-offenders-filters" aria-label="Período de Breakdown diario SAP">
+                        <label class="date-field">Desde<input type="text" id="sapDailyStart" aria-label="Fecha inicial de Breakdown diario SAP"></label>
+                        <label class="date-field">Hasta<input type="text" id="sapDailyEnd" aria-label="Fecha final de Breakdown diario SAP"></label>
+                    </div>
+                </header>
+                <p class="sap-breakdown-caption">Día operativo: de las 23:00 del día anterior a las 23:00 de la fecha indicada. Las paradas se distribuyen según el inicio y fin de avería registrados en SAP.</p>
+                <p class="sap-breakdown-caption">Base diaria: 1.440 minutos por máquina del catálogo. Avisos sin fechas válidas o con duración inconsistente se excluyen y se indican por fecha de aviso; podrían afectar otros días. Sin datos verificables se muestra N/D. El día actual usa 24 horas.</p>
+                <p class="sap-breakdown-caption">Una hora de inicio 00:00 se utiliza como medianoche, pero puede requerir revisión en SAP.</p>
+                <div id="sapDailyChart" class="sap-daily-chart" aria-live="polite">Cargando Breakdown diario SAP...</div>
+            </article>
+            <article class="breakdown-panel">
+                <header class="sap-machines-header">
+                    <div><p class="section-index">SAP · MÁQUINAS</p><h2>Breakdown por máquina</h2></div>
+                    <details class="ticket-filter" id="breakdownMachineFilter" hidden>
+                        <summary aria-label="Seleccionar máquinas del Breakdown SAP"><span id="breakdownMachineSummary">Todas las máquinas</span></summary>
+                        <div class="ticket-filter-options sap-machine-menu">
+                            <div class="sap-machine-menu-actions"><button type="button" id="breakdownMachineAll">Todas</button><button type="button" id="breakdownMachineNone">Ninguna</button></div>
+                            <div id="breakdownMachineOptions" class="sap-machine-options"></div>
+                        </div>
+                    </details>
+                </header>
+                <p class="sap-breakdown-caption" id="sapBreakdownMachineCaption" aria-live="polite">Parada de cada máquina / tiempo calendario de esa máquina. Seleccione una máquina para ver sus estaciones.</p>
+                <div class="breakdown-bars sap-breakdown-machine-chart" id="sapBreakdownMachines" aria-label="Breakdown porcentual por máquina"></div>
+            </article>
+            <article class="breakdown-panel">
+                <header class="sap-machines-header">
+                    <div><p class="section-index">SAP · ESTACIONES GENERALES</p><h2>Breakdown por estación</h2></div>
+                    <details class="ticket-filter" id="breakdownStationFilter" hidden>
+                        <summary aria-label="Seleccionar estaciones del Breakdown SAP"><span id="breakdownStationSummary">Todas las estaciones</span></summary>
+                        <div class="ticket-filter-options sap-equipment-menu">
+                            <div class="sap-machine-menu-actions"><button type="button" id="breakdownStationAll">Todas</button><button type="button" id="breakdownStationNone">Ninguna</button></div>
+                            <div id="breakdownStationOptions" class="sap-equipment-options"></div>
+                        </div>
+                    </details>
+                </header>
+                <p class="sap-breakdown-caption" id="sapBreakdownStationCaption" aria-live="polite">Aporte de cada estación al tiempo calendario de todas las máquinas. Seleccione una estación para ver sus máquinas.</p>
+                <div class="breakdown-bars sap-breakdown-station-chart" id="sapBreakdownStations" aria-label="Breakdown porcentual por estación general"></div>
+                <p class="sap-breakdown-caption" id="sapBreakdownOtherStations"></p>
+            </article>
+        </section>
+
+        <section class="section-heading" id="sap-offenders" aria-labelledby="sapOffendersHeading">
+            <div><p class="section-index">SAP · OFENSORES</p><h2 id="sapOffendersHeading">Mayores ofensores SAP</h2></div>
+        </section>
+        <section class="breakdown-grid breakdown-grid-single" aria-label="Ofensores SAP por equipo">
+            <article class="breakdown-panel">
+                <header class="sap-offenders-header">
+                    <div><p class="section-index">SAP · EQUIPOS</p><h2 id="sapOffendersTitle">Parada por equipo</h2><p id="sapOffendersCoverage" class="sap-offenders-coverage"></p></div>
+                    <div class="sap-offenders-actions">
+                        <strong id="sapOffendersTotal">0 min</strong>
+                        <details class="ticket-filter" id="sapEquipmentFilter">
+                            <summary aria-label="Seleccionar equipos SAP"><span id="sapEquipmentSummary">Todos los equipos</span></summary>
+                            <div class="ticket-filter-options sap-equipment-menu">
+                                <input type="search" id="sapEquipmentSearch" aria-label="Buscar equipo SAP" placeholder="Buscar equipo">
+                                <div class="sap-machine-menu-actions"><button type="button" id="sapEquipmentAll">Todos</button><button type="button" id="sapEquipmentNone">Ninguno</button></div>
+                                <div id="sapEquipmentOptions" class="sap-equipment-options"></div>
+                            </div>
+                        </details>
+                    </div>
+                </header>
+                <div class="sap-offenders-toolbar">
+                    <div class="sap-offenders-filters" aria-label="Período de ofensores SAP">
+                        <label class="date-field">Desde<input type="text" id="sapOffendersStart" aria-label="Fecha inicial de ofensores SAP"></label>
+                        <label class="date-field">Hasta<input type="text" id="sapOffendersEnd" aria-label="Fecha final de ofensores SAP"></label>
+                    </div>
+                    <div class="sap-specialty-summary">
+                        <div id="sapOffendersDonut" class="sap-offenders-donut" role="img" aria-label="Sin paradas"><span id="sapOffendersDonutTotal">0</span><small>min</small></div>
+                        <dl class="sap-offenders-totals" aria-label="Totales del período por especialidad">
+                            <div class="sap-total-electrical"><dt>Eléctrico</dt><dd id="sapOffendersElectrical">0 min</dd></div>
+                            <div class="sap-total-mechanical"><dt>Mecánico</dt><dd id="sapOffendersMechanical">0 min</dd></div>
+                            <div id="sapOffendersOtherGroup" class="sap-total-other" hidden><dt>Otros o sin clasificar</dt><dd id="sapOffendersOther">0 min</dd></div>
+                        </dl>
+                    </div>
+                    <button class="primary-button" type="button" id="syncSapOffenders"><i data-lucide="refresh-cw"></i> Actualizar SAP</button>
+                </div>
+                <div id="sapOffendersChart" class="sap-offenders-chart"></div>
+                <div id="sapOffendersDetail" class="sap-offenders-detail" aria-live="polite"></div>
+            </article>
+        </section>
+        <section class="section-heading" aria-labelledby="sapMachinesHeading">
+            <div><p class="section-index">SAP · OFENSORES</p><h2 id="sapMachinesHeading">Mayores ofensores SAP por máquina</h2></div>
+        </section>
+        <section class="breakdown-grid breakdown-grid-single" aria-label="Paradas SAP por máquina">
+            <article class="breakdown-panel">
+                <header class="sap-machines-header">
+                    <div><p class="section-index">SAP · MÁQUINAS</p><h2 id="sapMachinesTitle">Parada por máquina</h2><p id="sapMachinesUnassigned" class="sap-offenders-coverage" hidden></p></div>
+                    <details class="ticket-filter" id="sapMachinesFilter">
+                        <summary aria-label="Seleccionar máquinas"><span id="sapMachinesSummary">Todas las máquinas</span></summary>
+                        <div class="ticket-filter-options sap-machine-menu">
+                            <div class="sap-machine-menu-actions"><button type="button" id="sapMachinesAll">Todas</button><button type="button" id="sapMachinesNone">Ninguna</button></div>
+                            <div id="sapMachinesOptions" class="sap-machine-options"></div>
+                        </div>
+                    </details>
+                </header>
+                <div id="sapMachinesChart" class="sap-machines-chart"></div>
+                <div id="sapMachinesDetail" class="sap-offenders-detail" aria-live="polite"></div>
+            </article>
+        </section>
+
+        <section class="section-heading" id="mttr" aria-labelledby="mttrHeading">
+            <div><p class="section-index">SAP · CONFIABILIDAD</p><h2 id="mttrHeading">MTTR y Hora Hombre por turno</h2></div>
+            <div class="sap-offenders-filters" aria-label="Período de MTTR y Hora Hombre">
+                <label class="date-field">Desde<input type="text" id="mttrStart" aria-label="Fecha inicial de MTTR y Hora Hombre"></label>
+                <label class="date-field">Hasta<input type="text" id="mttrEnd" aria-label="Fecha final de MTTR y Hora Hombre"></label>
+            </div>
+        </section>
+        <p class="eyebrow">Solo órdenes cerradas · parada = minutos SAP mayores a cero · Work imputado</p>
+        <section class="metrics-grid" aria-label="Indicadores resumen del período MTTR">
+            <article class="metric accent-red"><p>MTTR del período</p><strong id="mttrTotal">0</strong><span>minutos promedio por orden · Breakdown</span></article>
+            <article class="metric accent-gold"><p>Hora Hombre total</p><strong id="effortTotal">0</strong><span>horas de intervención cargadas</span></article>
+            <article class="metric accent-green"><p>Minutos perdidos APS</p><strong id="apsLostMinutes">0</strong><span>tiempo total de parada APS</span></article>
+            <article class="metric accent-red"><p>Parada SAP acumulada</p><strong id="sapDowntimeTotal">0</strong><span>minutos SAP en el rango seleccionado</span></article>
+        </section>
+        <section class="data-panel sap-panel">
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Turno operativo</th><th>Órdenes totales</th><th>MTTR (min)</th><th>Órdenes con parada SAP</th><th>Parada SAP (min)</th><th>Hora Hombre promedio (h)</th><th>Órdenes con trabajo</th></tr></thead>
+                    <tbody id="mttrRows"></tbody>
+                </table>
+                <div class="empty-state" id="mttrEmpty" hidden><i data-lucide="inbox"></i><p>No hay órdenes cerradas para el período.</p></div>
+            </div>
+        </section>
+        <section class="section-heading" id="mttr-ranking" aria-labelledby="mttrRankingHeading">
+            <div><p class="section-index">MTTR · PERÍODO</p><h2 id="mttrRankingHeading">Ranking de MTTR por turno</h2></div>
+            <p class="eyebrow">Menor MTTR = mejor posición · solo órdenes con parada SAP</p>
+        </section>
+        <section class="breakdown-grid breakdown-grid-single" aria-label="Ranking de MTTR de turnos">
+            <article class="breakdown-panel">
+                <header><div><p class="section-index">MTTR · PERÍODO</p><h2 id="monthlyMttrTitle">Ranking del período</h2></div><strong id="monthlyMttrBest">Sin datos</strong></header>
+                <p class="sap-breakdown-caption">Seleccione un punto para ver los tres incidentes con mayor parada del turno.</p>
+                <div class="breakdown-bars" id="monthlyMttrChart"></div>
+                <div id="monthlyMttrDetail" class="sap-offenders-detail" aria-live="polite"></div>
+            </article>
+        </section>
+        <section class="section-heading" id="hour-man" aria-labelledby="hourManHeading">
+            <div><p class="section-index">HORA HOMBRE · PERÍODO</p><h2 id="hourManHeading">Hora Hombre por turno (Horas de Trabajo SAP Notificado)</h2></div>
+            <p class="eyebrow">Horas promedio y total imputado · solo órdenes con Work imputado</p>
+        </section>
+        <section class="breakdown-grid breakdown-grid-single" aria-label="Valor de Hora Hombre por turno">
+            <article class="breakdown-panel">
+                <header><div><p class="section-index">HORA HOMBRE · PERÍODO</p><h2 id="monthlyHourManTitle">Valor del período</h2></div><strong id="monthlyHourManBest">Sin datos</strong></header>
+                <div class="breakdown-bars" id="monthlyHourManChart"></div>
+            </article>
+        </section>
+
+    </main>
+
+    <dialog id="sapExcludedDialog" class="sap-excluded-dialog" aria-labelledby="sapExcludedTitle" aria-describedby="sapExcludedPeriod">
+        <div class="dialog-heading">
+            <div><p class="section-index">BREAKDOWN SAP</p><h2 id="sapExcludedTitle">Órdenes sin equipo o fuera del catálogo</h2><p id="sapExcludedPeriod"></p></div>
+            <button type="button" class="icon-button" id="sapExcludedClose" aria-label="Cerrar detalle de órdenes">×</button>
+        </div>
+        <div id="sapExcludedContent" aria-live="polite"></div>
+        <div class="dialog-actions"><button type="button" class="primary-button" id="sapExcludedCloseBottom">Cerrar</button></div>
+    </dialog>
+
+    <!-- Mensaje no intrusivo para confirmar operaciones o mostrar errores. -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

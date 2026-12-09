@@ -1,0 +1,54 @@
+# Entornos y cachés locales
+.venv*/
+venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.vscode/
+
+# Credenciales, certificados y configuración local
+Datos Sap.txt
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Bases de datos, capturas, respaldos y registros operativos
+instance/
+logs/
+aps_exports/
+sap_exports/
+rfc_exports/
+*.sqlite
+*.sqlite-*
+*.sqlite.*
+*.sqlite3*
+*.db
+*.db-*
+*.db.*
+*.bak
+*.backup
+*.zip
+*.7z
+*.rar
+*.log
+*.err
+*.out
+reporte_*.html
+Pareto_*.html
+
+# Planillas y exportaciones de datos; se aprovisionan fuera de Git
+*.[xX][lL][sS]*
+*.csv
+*.tsv
+*.parquet
+
+# Archivos temporales de Windows y Excel
+Thumbs.db
+desktop.ini
+~$*

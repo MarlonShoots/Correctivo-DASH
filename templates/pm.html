@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PM | Correctivo HF</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='pm-20261201-3') }}">
+    <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script defer src="{{ url_for('static', filename='pm.js', v='pm-20261201-3') }}"></script>
+</head>
+<body>
+    <header class="oee-header"><div class="header-inner"><div class="oee-brand"><img src="http://10.107.194.110:8004/assets/logo_goodyear.png" alt="Goodyear"><div><h1>PM · Preventivo HF</h1><p>División B · Mantenimiento Preventivo</p></div></div><nav class="oee-nav" aria-label="Secciones"><a href="/"><i data-lucide="layout-dashboard"></i> Dashboard</a><a href="/kpis"><i data-lucide="gauge"></i> KPIs del Área</a></nav></div></header>
+    <main>
+        <section class="topbar filters-container" aria-label="Filtros PM"><div class="filter-title"><i data-lucide="sliders-horizontal"></i><div><strong>Órdenes preventivas SAP</strong><span>N2 · ZM03 · Área Build</span></div></div><div class="topbar-actions"><label class="date-field">Desde<input type="date" id="startDate"></label><label class="date-field">Hasta<input type="date" id="endDate"></label><label class="date-field">Máquina<select id="machine"><option value="">Todas las HF</option></select></label><button class="primary-button" id="apply"><i data-lucide="refresh-cw"></i> Aplicar</button></div><div class="pm-machine-palette" id="machinePalette" aria-label="Seleccionar máquina preventiva"></div></section>
+        <section class="metrics-grid metrics-grid-three"><article class="metric accent-blue"><p>Órdenes PM</p><strong id="orderCount">0</strong><span id="periodDetail">período seleccionado</span></article><article class="metric accent-gold"><p>Abiertas</p><strong id="openCount">0</strong><span>Pendientes y notificadas</span></article><article class="metric accent-red"><p>Vencidas</p><strong id="overdueCount">0</strong><span>Abiertas fuera de plazo</span></article><article class="metric accent-green"><p>Máquinas con PM</p><strong id="machineCount">0</strong><span>de 24 máquinas HF</span></article><article class="metric accent-gold"><p>Avisos N2</p><strong id="noticeCount">0</strong><span>asociados a órdenes ZM03</span></article></section>
+        <p class="pm-followup">Revisión programada: 07:00 y 16:00 · Plazo: 4 días desde la creación, contando sábados y excluyendo domingos. Las órdenes vencidas se siguen revisando hasta su cierre. Los totales corresponden al período y máquina seleccionados.</p>
+        <section class="data-panel sap-panel"><div class="panel-heading"><div><p class="section-index">01</p><h2>Plan preventivo por máquina</h2><p>Filtrar por período registrado, máquina y estado</p></div><div class="pm-table-filters"><label class="date-field">Estado<select id="statusFilter"><option value="all">Todos</option><option value="open">Abiertas</option><option value="overdue">Vencidas</option><option value="pending">Pendientes</option><option value="notified">Notificadas</option><option value="closed">Cerradas</option></select></label><label class="search-field"><i data-lucide="search"></i><input id="search" type="search" aria-label="Buscar órdenes PM" placeholder="Buscar orden, aviso, descripción u owner"></label></div></div><div class="table-wrap"><table><thead><tr><th>Fecha aviso</th><th>Creación orden</th><th>Máquina</th><th>Aviso</th><th>Orden</th><th>Descripción</th><th>Observación</th><th>Owner</th><th>Estado</th><th>Vence</th><th>Última revisión</th></tr></thead><tbody id="rows"></tbody></table><div class="empty-state" id="empty" hidden><i data-lucide="inbox"></i><p>No hay órdenes PM para este filtro.</p></div></div></section>
+    </main><div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

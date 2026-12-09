@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Dashboard de mantenimiento correctivo para División B HVA">
+    <title>Correctivo HF | División B</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css', v='annual-machines-20261125') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script defer src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script defer src="{{ url_for('static', filename='app.js', v='annual-machines-20261125-2') }}"></script>
+</head>
+<body>
+    <!-- Encabezado global y accesos rápidos a las áreas principales. -->
+    <header class="oee-header">
+        <div class="header-inner">
+            <div class="oee-brand">
+                <img src="http://10.107.194.110:8004/assets/logo_goodyear.png" alt="Goodyear">
+                <div><h1>Correctivo HF</h1><p>División B · Tire Building Machines</p></div>
+            </div>
+            <nav class="oee-nav" aria-label="Secciones">
+                <a href="#resumen" class="active"><i data-lucide="layout-dashboard"></i> Resumen</a>
+                <a href="#sap"><i data-lucide="wrench"></i> Órdenes SAP</a>
+                <a href="#redtags"><i data-lucide="tag"></i> REDTAG</a>
+                <a href="/kpis"><i data-lucide="gauge"></i> KPIs del Área</a>
+                <a href="/pm"><i data-lucide="clipboard-check"></i> PM</a>
+                <button type="button" id="openHyperdrive"><i data-lucide="settings-2"></i> Reporte Hiperdrive</button>
+                <a href="http://10.107.194.110:8501/" target="_blank" rel="noreferrer"><i data-lucide="clipboard-list"></i> Pendientes del área</a>
+                <a href="http://10.107.194.110:8004/" target="_blank" rel="noreferrer"><i data-lucide="activity"></i> Monitor OEE</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <!-- Controles que determinan la fecha y las acciones operativas. -->
+        <section class="topbar filters-container" aria-label="Filtros del dashboard">
+            <div class="filter-title"><i data-lucide="sliders-horizontal"></i><div><strong>Filtros</strong><span>Reliability Management · Área Build</span></div></div>
+            <div class="topbar-actions">
+                <label class="date-field">Fecha<input type="text" id="selectedDate" aria-label="Fecha"></label>
+                <button class="secondary-button report-button" id="generateShiftReport"><i data-lucide="file-chart-column"></i> Reporte Turno Correctivo TBM</button>
+                <button class="secondary-button" id="openShifts"><i data-lucide="shield-check"></i> Administración turnos</button>
+            </div>
+        </section>
+
+    <!-- Estado consolidado de las fuentes SAP, OEE y REDTAG. -->
+        <section class="source-strip" aria-live="polite">
+            <span class="live-dot"></span>
+            <strong id="sourceTitle">Consultando fuentes</strong>
+            <span id="sourceDetail">Espere un momento...</span>
+        </section>
+
+    <!-- Resumen SAP y gráficos Breakdown obtenidos desde OEE. -->
+        <section id="resumen" aria-labelledby="sapHeading">
+            <div class="section-heading">
+                <div><p class="section-index">01</p><h2 id="sapHeading">Correctivos SAP · Área Build</h2></div>
+                <div class="sap-filter-groups">
+                    <div class="shift-palette sap-palette" id="sapShiftPalette" aria-label="Filtrar órdenes por turno SAP"></div>
+                </div>
+            </div>
+
+            <div class="metrics-grid">
+                <article class="metric accent-blue"><p id="sapCountLabel">Órdenes correctivas</p><strong id="sapCount">0</strong><span id="sapCountDetail">registros SAP</span></article>
+                <article class="metric accent-gold"><p>Work SAP (min)</p><strong id="sapWork">0</strong><span id="sapWorkDetail">Minutos de trabajo acumulados</span></article>
+                <article class="metric accent-red"><p>Parada SAP (Breakdown)</p><strong id="downtime">0</strong><span id="downtimeDetail">minutos de parada acumulados</span></article>
+                <article class="metric accent-green shift-performance-card"><p>Desempeño APS por turno SAP</p><div id="shiftPerformance" class="shift-performance" aria-label="Gráfico XY de Breakdown APS por turno SAP asociado por autor"></div></article>
+            </div>
+
+            <div class="breakdown-grid">
+                <article class="breakdown-panel objective-panel">
+                    <header><div><p class="section-index">APS · DESEMPEÑO TURNO</p><h2>Impacto de minutos perdidos</h2></div><strong id="breakdownObjectiveValue">Objetivo 3,18%</strong></header>
+                    <div class="objective-chart" id="breakdownObjectiveChart" aria-label="Desempeño y fórmula Breakdown del turno seleccionado"></div>
+                </article>
+                <article class="breakdown-panel">
+                    <header><div><p class="section-index">OEE · TURNO</p><h2 id="shiftBreakdownTitle">Breakdown del día</h2></div><strong id="shiftBreakdownTotal">0 min</strong></header>
+                    <div class="breakdown-bars" id="shiftBreakdownBars"></div>
+                </article>
+                <article class="breakdown-panel">
+                    <header><div><p class="section-index">OEE · MES</p><h2 id="monthlyBreakdownTitle">Breakdown mensual Área Build</h2></div><strong id="monthlyBreakdownTotal">0 min</strong></header>
+                    <div class="breakdown-bars" id="monthlyBreakdownBars"></div>
+                </article>
+                <article class="breakdown-panel offenders-panel">
+                    <header><div><p class="section-index">APS · SUBSISTEMAS</p><h2 id="offendersTitle">Mayores ofensores</h2><label>Mes APS<select id="offenderMonth" aria-label="Mes para ofensores APS"></select></label></div><strong id="offendersTotal">0 min</strong></header>
+                    <div class="offenders-chart" id="offendersChart" aria-label="Subsistemas con mayor tiempo de Breakdown"></div>
+                </article>
+                <article class="breakdown-panel offenders-panel">
+                    <header><div><p class="section-index">APS · MÁQUINAS</p><h2 id="machineOffendersTitle">Máquinas con mayor tiempo</h2><details class="ticket-filter" id="machineOffendersFilter"><summary aria-label="Seleccionar máquinas APS"><span>Máquinas</span><b id="machineOffendersSummary">Todas</b></summary><div class="ticket-filter-options" id="machineOffendersOptions"></div></details></div><strong id="machineOffendersTotal">0 min</strong></header>
+                    <div class="offenders-chart" id="machineOffendersChart" aria-label="Máquinas con mayor tiempo de Breakdown"></div>
+                </article>
+                <article class="breakdown-panel objective-panel">
+                    <header><div><p class="section-index">APS · ANUAL</p><h2>Acumulado de ofensores por subsistema</h2><div class="annual-trend-filters"><details class="ticket-filter" id="annualSubsystemsFilter"><summary aria-label="Seleccionar subsistemas APS"><span>Subsistemas</span><b id="annualSubsystemsSummary">Todos</b></summary><div class="ticket-filter-options" id="annualSubsystemsOptions"></div></details><details class="ticket-filter" id="annualMachinesFilter"><summary aria-label="Seleccionar máquinas APS"><span>Máquinas</span><b id="annualMachinesSummary">Todas</b></summary><div class="ticket-filter-options" id="annualMachinesOptions"></div></details><details class="ticket-filter" id="annualMonthsFilter"><summary aria-label="Seleccionar meses APS"><span>Meses</span><b id="annualMonthsSummary">Todos</b></summary><div class="ticket-filter-options" id="annualMonthsOptions"></div></details></div></div><div class="annual-subsystem-total"><strong id="annualSubsystemTotal">0 min</strong><span id="annualTiresEstimate">≈ 0 neumáticos estimados</span><span id="annualCostEstimate"></span><small id="annualTiresEstimateSource"></small></div></header>
+                    <div class="offenders-chart" id="annualSubsystemChart" aria-label="Minutos mensuales acumulados por subsistema APS"></div>
+                    <section class="annual-machine-breakdown" aria-labelledby="annualMachineBreakdownTitle">
+                        <div class="annual-machine-breakdown-heading"><h3 id="annualMachineBreakdownTitle">Máquinas por subsistema</h3><strong id="annualMachineBreakdownTotal">0 min</strong></div>
+                        <p>Acumulado según los filtros de subsistemas, máquinas y meses.</p>
+                        <div class="offenders-chart" id="annualMachineBreakdownChart" aria-label="Minutos acumulados APS por máquina"></div>
+                    </section>
+                </article>
+            </div>
+        </section>
+
+    <!-- Detalle buscable de órdenes correctivas del reporte SAP. -->
+        <section class="data-panel sap-panel" id="sap">
+            <div class="panel-heading">
+                <div><p class="section-index">02</p><h2>Órdenes SAP</h2><p id="sapPeriodDetail">Diario · Noche 23–07 · Mañana 07–15 · Tarde 15–23</p></div>
+                <label class="search-field"><i data-lucide="search"></i><input type="search" id="sapSearch" placeholder="Buscar equipo, orden o falla" aria-label="Buscar órdenes SAP"></label>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th><button type="button" class="sap-sort" data-sap-sort="author">Autor del aviso SAP<i data-lucide="arrow-down"></i></button></th><th>Turno asociado</th><th><button type="button" class="sap-sort" data-sap-sort="equipment">Equipo / Área<i data-lucide="arrow-down"></i></button></th><th><button type="button" class="sap-sort" data-sap-sort="description">Falla<i data-lucide="arrow-down"></i></button></th><th><button type="button" class="sap-sort" data-sap-sort="sap_order">Orden SAP<i data-lucide="arrow-down"></i></button></th><th><button type="button" class="sap-sort" data-sap-sort="work">Work SAP (min)<i data-lucide="arrow-down"></i></button></th><th><button type="button" class="sap-sort" data-sap-sort="downtime">Parada SAP (Breakdown)<i data-lucide="arrow-down"></i></button></th><th>Tiempo APS</th></tr></thead>
+                    <tbody id="sapRows"></tbody>
+                </table>
+                <div class="empty-state" id="sapEmpty" hidden><i data-lucide="inbox"></i><p>No hay órdenes para este filtro.</p></div>
+            </div>
+        </section>
+
+    <!-- Indicadores REDTAG mensuales filtrables por turno técnico. -->
+        <section class="redtag-heading" id="redtags" aria-labelledby="redtagHeading">
+            <div class="section-heading">
+                <div><p class="section-index">03</p><h2 id="redtagHeading">REDTAG resueltas del mes · Div-B HVA</h2></div>
+                <div class="redtag-filters">
+                    <label class="date-field">Mes REDTAG / Breakdown<select id="redtagMonth" aria-label="Mes REDTAG y Breakdown mensual"></select></label>
+                    <label class="date-field">Día de cierre<select id="redtagDay" aria-label="Filtrar tickets REDTAG por día de cierre"></select></label>
+                    <div class="shift-palette" id="shiftPalette" aria-label="Filtrar REDTAG por turno A B C D"></div>
+                </div>
+            </div>
+            <div class="metrics-grid">
+                <article class="metric accent-green"><p>REDTAG resueltas del mes</p><strong id="redtagCount">0</strong><span>según turno del técnico</span></article>
+                <article class="metric accent-blue"><p>REDTAG cerradas del día</p><strong id="redtagDailyCount">0</strong><span>en el turno seleccionado</span></article>
+                <article class="metric accent-gold"><p>Técnicos activos del mes</p><strong id="technicianCount">0</strong><span>con cierres registrados</span></article>
+                <article class="metric accent-red"><p>REDTAG abiertas del turno</p><strong id="redtagShiftCloseRate">0</strong><span id="redtagAssignmentDetail">sin aviso ni orden SAP</span></article>
+            </div>
+        </section>
+
+    <!-- Cierres del día y distribución mensual por técnico y turno. -->
+        <section class="workspace-grid redtag-workspace">
+            <div class="data-panel redtag-panel">
+                <div class="panel-heading">
+                    <div><p class="section-index">04</p><h2>Tarjetas resueltas</h2><p>Listado del mes seleccionado · Div-B HVA</p></div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>REDTAG</th><th>Turno</th><th>Máquina / Subsistema</th><th>Aviso / Orden SAP</th><th>Técnico</th><th>Cierre</th><th>Descripción</th></tr></thead>
+                        <tbody id="redtagRows"></tbody>
+                    </table>
+                    <div class="empty-state" id="redtagEmpty" hidden><i data-lucide="tag"></i><p>No hay cierres REDTAG publicados para este mes y turno.</p></div>
+                </div>
+            </div>
+            <aside class="insight-panel">
+                <div class="panel-heading compact"><div><p class="section-index">05</p><h2><button type="button" class="panel-title-link" id="toggleTechnicianPerformance" aria-expanded="false" aria-controls="technicianPerformanceChart">Performance por técnico<i data-lucide="chevron-down"></i></button></h2><p>Asignadas versus cerradas con orden SAP</p></div></div>
+                <div id="technicianBars" class="bar-list"></div>
+                <div class="shift-summary"><h3>Distribución por turno</h3><div id="shiftSummary"></div></div>
+            </aside>
+        </section>
+
+    <dialog class="technician-performance-dialog" id="technicianPerformanceChart" aria-labelledby="technicianPerformanceHeading">
+        <div class="dialog-heading">
+            <div><p class="section-index">05 · DETALLE</p><h2 id="technicianPerformanceHeading">REDTAG cerradas por técnico</h2><p id="technicianPerformanceDetail">Seleccione un mes para consultar cierres</p></div>
+            <div class="redtag-filters">
+                <label class="date-field">Mes<select id="technicianPerformanceMonth" aria-label="Mes de cierres por técnico"></select></label>
+                <label class="date-field">Día<select id="technicianPerformanceDay" aria-label="Día de cierres por técnico"></select></label>
+                <button type="button" class="icon-button close-dialog" aria-label="Cerrar gráfico de performance"><i data-lucide="x"></i></button>
+            </div>
+        </div>
+        <div class="technician-closure-chart" id="technicianClosureChart"></div>
+        <div class="empty-state" id="technicianClosureEmpty" hidden><i data-lucide="chart-no-axes-column"></i><p>No hay cierres REDTAG para este período.</p></div>
+    </dialog>
+
+    <section class="data-panel redtag-panel" aria-labelledby="redtagAssignmentsHeading">
+        <div class="panel-heading">
+            <div><p class="section-index">06</p><h2 id="redtagAssignmentsHeading">REDTAG asignadas</h2><p id="redtagAssignmentsDetail">Asignaciones abiertas a la fecha seleccionada</p></div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>REDTAG</th><th>Máquina</th><th>Aviso SAP</th><th>UserAssigned</th><th>Nombre</th><th>Asignación</th><th>Descripción</th></tr></thead>
+                <tbody id="redtagAssignmentRows"></tbody>
+            </table>
+            <div class="empty-state" id="redtagAssignmentEmpty" hidden><i data-lucide="user-check"></i><p>No hay REDTAG asignadas abiertas para esta fecha.</p></div>
+        </div>
+    </section>
+
+    <section class="data-panel redtag-panel" aria-labelledby="otherRedtagHeading">
+        <div class="panel-heading">
+            <div><p class="section-index">07</p><h2 id="otherRedtagHeading">Otras tarjetas</h2><p>Cierres del mes sin técnico asociado a un turno</p></div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>REDTAG</th><th>Máquina / Subsistema</th><th>Aviso / Orden SAP</th><th>Userclose</th><th>Cierre</th><th>Descripción</th></tr></thead>
+                <tbody id="otherRedtagRows"></tbody>
+            </table>
+            <div class="empty-state" id="otherRedtagEmpty" hidden><i data-lucide="inbox"></i><p>No hay otras tarjetas para este mes.</p></div>
+        </div>
+    </section>
+    </main>
+
+    <!-- Mensaje no intrusivo usado para confirmar operaciones o mostrar errores. -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Primer acceso o inicio de sesión para modificar turnos y técnicos. -->
+    <dialog id="adminDialog" class="admin-dialog">
+        <form id="adminForm">
+            <div class="dialog-heading"><div><p class="eyebrow">Acceso restringido</p><h2 id="adminDialogTitle">Administración de turnos</h2></div><button type="button" class="icon-button close-dialog" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+            <p class="dialog-copy" id="adminDialogCopy">Ingrese sus credenciales para continuar.</p>
+            <div class="form-grid admin-fields">
+                <label>Usuario<input name="username" autocomplete="username" maxlength="40" required></label>
+                <label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label>
+            </div>
+            <div class="dialog-actions"><button type="button" class="secondary-button close-dialog">Cancelar</button><button class="primary-button" type="submit"><i data-lucide="log-in"></i> Ingresar</button></div>
+        </form>
+    </dialog>
+
+    <!-- Editor protegido de calendario, colores y asignaciones de técnicos. -->
+    <dialog id="shiftsDialog">
+        <form id="shiftForm">
+            <div class="dialog-heading"><div><p class="eyebrow">Operación REDTAG</p><h2>Turnos y técnicos</h2></div><button type="button" class="icon-button close-dialog" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+            <p class="dialog-copy">El calendario operativo 6x2 asigna A/B/C/D por fecha a las franjas SAP fijas: Noche, Mañana y Tarde. PM identifica mantenimiento preventivo.</p>
+            <div class="shift-editor-list" id="shiftEditorList"></div>
+            <section class="breakdown-target-editor" aria-labelledby="breakdownTargetHeading">
+                <div><p class="eyebrow">APS · OBJETIVO</p><h3 id="breakdownTargetHeading">Meta Breakdown</h3><p>Porcentaje máximo usado para comparar el turno seleccionado.</p></div>
+                <label>Meta %<input id="breakdownTargetPercent" name="breakdown_target_percent" type="number" min="0.01" max="100" step="0.01" required></label>
+            </section>
+            <div class="dialog-actions"><button type="button" class="secondary-button" id="adminLogout"><i data-lucide="log-out"></i> Cerrar sesión</button><button type="button" class="secondary-button close-dialog">Cancelar</button><button class="primary-button" type="submit"><i data-lucide="save"></i> Guardar turnos</button></div>
+        </form>
+        <form id="technicianForm" class="technician-form">
+            <h3>Integrantes de mantenimiento</h3>
+            <div class="technician-fields">
+                <label>ID SAP<input name="employee_id" maxlength="40" required></label>
+                <label>Nombre<input name="name" maxlength="100" required></label>
+                <label>Turno<select name="shift_name" required></select></label>
+                <button class="primary-button" type="submit"><i data-lucide="user-plus"></i> Asociar</button>
+            </div>
+            <div class="technician-list" id="technicianList"></div>
+        </form>
+        <form id="scheduleUploadForm" class="schedule-upload-form">
+            <h3>Calendario operativo</h3>
+            <div class="schedule-upload-fields"><label>Archivo Excel<input name="calendar" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label><button class="primary-button" type="submit"><i data-lucide="upload"></i> Cargar calendario</button></div>
+        </form>
+    </dialog>
+    <dialog id="breakdownOrderDialog" class="breakdown-order-dialog" aria-labelledby="breakdownOrderTitle">
+        <div class="dialog-heading"><div><p class="eyebrow">ORDEN SAP · MAYOR PARADA</p><h2 id="breakdownOrderTitle">Orden SAP</h2></div><button type="button" class="icon-button close-dialog" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+        <div class="breakdown-order-content" id="breakdownOrderContent"></div>
+        <div class="dialog-actions"><button type="button" class="primary-button close-dialog">Cerrar</button></div>
+    </dialog>
+    <dialog id="chartDetailDialog" class="chart-detail-dialog" aria-labelledby="chartDetailTitle">
+        <div class="dialog-heading"><div><p class="eyebrow" id="chartDetailEyebrow">BREAKDOWN APS</p><h2 id="chartDetailTitle">Detalle del gráfico</h2></div><button type="button" class="icon-button close-dialog" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
+        <div id="chartDetailContent" class="chart-detail-content"></div>
+        <div class="dialog-actions"><button type="button" class="primary-button close-dialog">Cerrar</button></div>
+    </dialog>
+    <dialog id="hyperdriveDialog" class="hyperdrive-dialog" aria-labelledby="hiperdriveHeading">
+        <div id="hyperdriveCapture" class="hyperdrive-capture">
+            <div class="dialog-heading hyperdrive-heading"><div><p class="eyebrow">HIPERDRIVE · APS</p><h2 id="hiperdriveHeading">Reporte Hiperdrives</h2><p id="hyperdriveDetail">Consultando snapshot APS...</p><p class="hyperdrive-updated">Última actualización: <time id="hyperdriveUpdated">Sin datos</time></p></div><button type="button" class="icon-button close-dialog" aria-label="Cerrar reporte Hiperdrive"><i data-lucide="x"></i></button></div>
+            <div class="hyperdrive-summary"><span>Activados<strong id="hyperdriveEnabled">0</strong><small id="hyperdriveEnabledPercent">0%</small></span><span>Desactivados<strong id="hyperdriveDisabled">0</strong><small id="hyperdriveDisabledPercent">0%</small></span></div>
+            <div class="hyperdrive-table-wrap">
+                <table class="hyperdrive-table">
+                    <thead id="hyperdriveHead"></thead>
+                    <tbody id="hyperdriveRows"></tbody>
+                </table>
+                <div class="empty-state" id="hyperdriveEmpty" hidden><i data-lucide="settings-2"></i><p>No hay datos Hiperdrive para mostrar.</p></div>
+            </div>
+        </div>
+        <div class="dialog-actions"><button type="button" class="secondary-button" id="copyHyperdriveImage"><i data-lucide="copy"></i> Copiar imagen</button><button type="button" class="primary-button close-dialog">Cerrar</button></div>
+    </dialog>
+    <dialog id="shiftReportDialog" class="shift-report-dialog" aria-label="Reporte Turno Correctivo TBM">
+        <div id="shiftReportCapture">
+            <div class="report-banner">
+                <div><p class="report-brand">División B · TBM</p><p id="shiftReportEyebrow">REPORTE TURNO CORRECTIVO TBM</p><span id="shiftReportTimestamp"></span></div>
+                <div class="report-banner-actions"><span id="shiftReportShift" class="report-shift-badge"></span><button type="button" class="icon-button close-dialog" aria-label="Cerrar reporte"><i data-lucide="x"></i></button></div>
+            </div>
+            <div class="shift-report-content" id="shiftReportContent"></div>
+        </div>
+        <div class="dialog-actions"><button type="button" class="secondary-button" id="copyShiftReport"><i data-lucide="copy"></i> Copiar imagen</button><button type="button" class="secondary-button close-dialog"><i data-lucide="x"></i> Cerrar reporte</button></div>
+    </dialog>
+</body>
+</html>
